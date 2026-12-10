@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AmbientOrbits } from "./AmbientOrbits";
+import { MotionLayer } from "@/components/motion/MotionLayer";
 import { SiteHeader, type ContentActions } from "./Content";
 import { DocumentDialog, cases, caseKey } from "./Dialogs";
 export function CasePage({ slug }: { slug: string }) {
@@ -22,6 +23,7 @@ export function CasePage({ slug }: { slug: string }) {
   return (
     <>
       <AmbientOrbits />
+      <MotionLayer />
       <a className="skip" href="#main">
         Skip to project
       </a>

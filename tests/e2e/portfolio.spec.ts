@@ -6,9 +6,25 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem("convergence-intro-seen-v1", "true"),
   );
 });
-test("white default, saved dark mode, tabs, case preview and document pages", async ({
+test("theme follows the system until the visitor chooses one", async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page
+    .getByRole("button", { name: "Switch to dark theme", exact: true })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+test("light system default, saved dark mode, tabs, case preview and document pages", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("#panel-cs [data-project]")).toHaveCount(14);
@@ -65,6 +81,9 @@ test("project routes, missing project and automated accessibility", async ({
   await expect(
     page.getByRole("heading", { name: "That page doesn’t exist." }),
   ).toBeVisible();
+  // Contrast is checked on the settled design: with reduced motion the
+  // motion layer is off, so no element is caught mid-fade.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   for (const key of ["cs", "ux", "resume"]) {
     await page.locator(`#tab-${key}`).click();

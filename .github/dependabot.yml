@@ -1,0 +1,46 @@
+# Dependabot: keeps npm packages and GitHub Actions up to date.
+# Minor/patch bumps are grouped into a few PRs; majors arrive one per PR so
+# breaking changes (Next.js, React, GSAP) can be reviewed on their own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Toronto
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(dev-deps)"
+    groups:
+      next-and-react:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types: [minor, patch]
+      animation:
+        patterns: ["gsap", "motion"]
+        update-types: [minor, patch]
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Toronto
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]

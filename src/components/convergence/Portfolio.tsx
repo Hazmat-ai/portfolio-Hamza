@@ -10,6 +10,7 @@ import {
   type Tab,
 } from "./Content";
 import { AmbientOrbits } from "./AmbientOrbits";
+import { MotionLayer } from "@/components/motion/MotionLayer";
 import { SkillsSection } from "./Controls";
 import { DocumentDialog, ProjectDialog, cases, caseKey } from "./Dialogs";
 import { Intro, INTRO_SEEN } from "./Intro";
@@ -28,6 +29,17 @@ export function Portfolio({
   const [documentKey, setDocumentKey] = useState<string | null>(null);
   const [intro, setIntro] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
+  const restoreFocus = useRef(false);
+  // Restore focus only after the intro dialog has unmounted and closed; a
+  // requestAnimationFrame can fire before React commits, while the modal still
+  // makes the page inert and focus() silently fails.
+  useEffect(() => {
+    if (intro || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    (opener.current ?? document.getElementById("motionButton"))?.focus({
+      preventScroll: true,
+    });
+  }, [intro]);
   useEffect(() => {
     let seen = false;
     try {
@@ -93,6 +105,7 @@ export function Portfolio({
   return (
     <>
       <AmbientOrbits />
+      <MotionLayer waitForIntro={autoIntro} />
       <a className="skip" href="#main">
         Skip to portfolio
       </a>
@@ -122,12 +135,8 @@ export function Portfolio({
       {intro && (
         <Intro
           onDone={() => {
+            restoreFocus.current = true;
             setIntro(false);
-            requestAnimationFrame(() =>
-              (
-                opener.current ?? document.getElementById("motionButton")
-              )?.focus({ preventScroll: true }),
-            );
           }}
         />
       )}
