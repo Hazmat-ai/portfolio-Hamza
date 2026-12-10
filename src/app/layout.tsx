@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./motion.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://hamzarizvi.dev";
 
@@ -111,7 +112,9 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var theme='light';try{if(localStorage.getItem('hamza-theme-v2')==='dark')theme='dark'}catch(e){}document.documentElement.dataset.theme=theme})()`,
+            // Saved choice wins; otherwise follow the visitor's system theme.
+            // "motion-boot" hides the hero until MotionLayer animates it in.
+            __html: `(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('hamza-theme-v2')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('motion-boot');setTimeout(function(){d.classList.remove('motion-boot')},5000)}})()`,
           }}
         />
         <script

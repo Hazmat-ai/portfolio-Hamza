@@ -1,38 +1,93 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import content from "@/data/convergence/content.json";
 import type { Tab } from "./Content";
 
 export const THEME_KEY = "hamza-theme-v2";
+type Theme = "light" | "dark";
+const SYSTEM_DARK = "(prefers-color-scheme: dark)";
+const systemTheme = (): Theme =>
+  matchMedia(SYSTEM_DARK).matches ? "dark" : "light";
+const storedTheme = (): Theme | null => {
+  try {
+    const value = localStorage.getItem(THEME_KEY);
+    return value === "dark" || value === "light" ? value : null;
+  } catch {
+    return null;
+  }
+};
+const subscribeTheme = (notify: () => void) => {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+};
+const readTheme = () => document.documentElement.dataset.theme === "dark";
+
+/** Swap the theme with a circular reveal from the toggle when supported. */
+function applyTheme(next: Theme, origin?: HTMLElement | null) {
+  const root = document.documentElement;
+  const commit = () => {
+    root.dataset.theme = next;
+  };
+  if (
+    !origin ||
+    typeof document.startViewTransition !== "function" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    commit();
+    return;
+  }
+  const r = origin.getBoundingClientRect();
+  const x = r.left + r.width / 2,
+    y = r.top + r.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add("theme-swapping");
+  const transition = document.startViewTransition(commit);
+  transition.ready
+    .then(() =>
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${radius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 620,
+          easing: "cubic-bezier(0.77, 0, 0.175, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      ),
+    )
+    .catch(() => {});
+  transition.finished.finally(() => root.classList.remove("theme-swapping"));
+}
+
 export function ThemeToggle() {
   const ref = useRef<HTMLButtonElement>(null);
+  const dark = useSyncExternalStore(subscribeTheme, readTheme, () => false);
   useEffect(() => {
-    const update = () => {
-      const dark = document.documentElement.dataset.theme === "dark";
-      const button = ref.current;
-      if (!button) return;
-      button.setAttribute("aria-pressed", String(dark));
-      button.setAttribute(
-        "aria-label",
-        dark ? "Switch to light theme" : "Switch to dark theme",
-      );
-      button.textContent = dark ? "☀" : "◐";
+    // Follow the operating system until the visitor picks a theme themselves.
+    const media = matchMedia(SYSTEM_DARK);
+    const followSystem = () => {
+      if (!storedTheme()) applyTheme(systemTheme());
     };
-    const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
     const sync = (e: StorageEvent) => {
       if (e.key === THEME_KEY || e.key === null)
-        document.documentElement.dataset.theme =
-          e.newValue === "dark" ? "dark" : "light";
+        applyTheme(
+          e.newValue === "dark" || e.newValue === "light"
+            ? e.newValue
+            : systemTheme(),
+        );
     };
-    update();
+    media.addEventListener("change", followSystem);
     window.addEventListener("storage", sync);
     return () => {
-      observer.disconnect();
+      media.removeEventListener("change", followSystem);
       window.removeEventListener("storage", sync);
     };
   }, []);
@@ -41,20 +96,43 @@ export function ThemeToggle() {
       ref={ref}
       className="icon"
       id="theme"
-      aria-label="Switch to dark theme"
-      aria-pressed={false}
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-pressed={dark}
       onClick={() => {
-        const next =
-          document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
+        const next: Theme = readTheme() ? "light" : "dark";
         try {
-          localStorage.setItem(THEME_KEY, next);
+          // Choosing the same theme as the OS clears the override, so the
+          // site goes back to following the system setting.
+          if (next === systemTheme()) localStorage.removeItem(THEME_KEY);
+          else localStorage.setItem(THEME_KEY, next);
         } catch {
           /* Theme still works when storage is unavailable. */
         }
+        applyTheme(next, ref.current);
       }}
     >
-      ◐
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+        <mask id="theme-moon-mask">
+          <rect width="24" height="24" fill="#fff" />
+          <circle className="moon-cut" cx="16" cy="8" r="6" fill="#000" />
+        </mask>
+        <circle
+          className="sun-core"
+          cx="12"
+          cy="12"
+          r="5"
+          fill="currentColor"
+          mask="url(#theme-moon-mask)"
+        />
+        <g
+          className="rays"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        >
+          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+        </g>
+      </svg>
     </button>
   );
 }

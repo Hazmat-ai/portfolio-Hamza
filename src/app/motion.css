@@ -1,0 +1,358 @@
+/*
+ * Motion add-on layer. Loaded after globals.css; overrides nothing structural.
+ * Uses only the existing palette tokens (--ink, --bg, --line, --blue, --red,
+ * --soft, --muted). Paired with src/components/motion/MotionLayer.tsx.
+ */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* --- Boot: hide the hero only until MotionLayer takes over (max 4–5s). --- */
+.motion-boot .hero h1,
+.motion-boot .hero .identity,
+.motion-boot .hero .bio,
+.motion-boot .hero .small,
+.motion-boot .hero .actions,
+.motion-boot .specimen-labels,
+.motion-boot .specimen .caption {
+  visibility: hidden;
+}
+
+/* --- Scroll progress: two disciplines, one line. Pure CSS scroll timeline. --- */
+.scroll-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 2px;
+    z-index: 30;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--blue), var(--red));
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: scroll-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes scroll-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* --- Header --- */
+.brand .dot {
+  transition:
+    transform 0.5s var(--ease-in-out),
+    box-shadow 0.5s var(--ease-in-out);
+}
+/* The red and blue dots swap places, like the orbits behind the hero. */
+.brand:hover .dot {
+  transform: translateX(12px);
+  box-shadow: -12px 0 0 var(--blue);
+}
+.navlinks a {
+  background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% /
+    0 1px;
+  padding-bottom: 2px;
+  transition: background-size 0.35s var(--ease-out);
+}
+.navlinks a:hover {
+  text-decoration: none;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+}
+#theme {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  transition:
+    border-color 0.2s ease,
+    transform 0.16s var(--ease-out);
+}
+#theme:hover {
+  border-color: var(--ink);
+}
+#theme svg {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+#theme .sun-core,
+#theme .moon-cut,
+#theme .rays {
+  transition:
+    transform 0.55s var(--ease-in-out),
+    opacity 0.35s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#theme .rays {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}
+/* Light: a sun. Dark: the cutout slides in to make a crescent. */
+#theme .moon-cut {
+  transform: translate(9px, -9px);
+}
+#theme[aria-pressed="true"] .moon-cut {
+  transform: translate(0, 0);
+}
+#theme[aria-pressed="true"] .sun-core {
+  transform: scale(1.35);
+}
+#theme[aria-pressed="true"] .rays {
+  transform: rotate(-60deg) scale(0.4);
+  opacity: 0;
+}
+
+/* --- Buttons: press feedback and directional arrows --- */
+.btn,
+.textbtn,
+.icon,
+.workitem,
+.project-row,
+.doc-cover,
+[role="tab"] {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 0.16s, 0.22s, 0.22s, 0.22s;
+  transition-timing-function: var(--ease-out), ease, ease, ease;
+}
+.btn:active,
+.textbtn:active,
+.icon:active,
+[role="tab"]:active {
+  transform: scale(0.97);
+}
+.workitem:active,
+.project-row:active,
+.doc-cover:active {
+  transform: scale(0.99);
+}
+.btn.primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* A blue→red sweep under the primary button label on hover. */
+.btn.primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, var(--blue), var(--red));
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.45s var(--ease-out);
+}
+.btn.primary span,
+.workmeta .arrow,
+.project-row .arrow {
+  display: inline-block;
+  transition: translate 0.3s var(--ease-out);
+}
+.textbtn {
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition:
+    text-decoration-color 0.25s ease,
+    text-underline-offset 0.25s var(--ease-out),
+    transform 0.16s var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:hover::before {
+    clip-path: inset(0 0 0 0);
+  }
+  .btn.primary:hover {
+    border-color: transparent;
+    color: #fff;
+  }
+  .hero .actions .btn.primary:hover span {
+    translate: 0 3px;
+  }
+  .workitem:hover .arrow,
+  .project-row:hover .arrow {
+    translate: 3px -3px;
+  }
+  .textbtn:hover {
+    text-decoration-color: currentColor;
+    text-underline-offset: 8px;
+  }
+  .project-row:hover .project-title {
+    text-decoration-color: var(--blue);
+  }
+  .project-page > a:first-child:hover {
+    translate: -4px 0;
+  }
+}
+.project-page > a:first-child {
+  display: inline-block;
+  transition: translate 0.3s var(--ease-out);
+}
+
+/* --- Cards: soft spotlight that follows the pointer --- */
+.workimage,
+.project-preview {
+  position: relative;
+}
+.workimage::after,
+.project-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--blue) 16%, transparent),
+    color-mix(in srgb, var(--red) 6%, transparent) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workitem:hover .workimage::after,
+  .project-row:hover .project-preview::after {
+    opacity: 1;
+  }
+}
+.workimage img {
+  transition:
+    transform 0.6s var(--ease-out),
+    scale 0.6s var(--ease-out);
+}
+
+/* --- Demo badges get a small pulse dot --- */
+.demo-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 50%, transparent);
+  animation: badge-pulse 2.4s var(--ease-out) infinite;
+}
+@keyframes badge-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--blue) 0%, transparent);
+  }
+}
+
+/* --- Hero details --- */
+.identity i {
+  position: relative;
+  overflow: hidden;
+}
+.identity i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, var(--blue), var(--red));
+  animation: identity-scan 3.6s var(--ease-in-out) 1.8s infinite;
+  transform: translateX(-100%);
+}
+@keyframes identity-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  45%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+/* --- Skills panel swaps (remounted with a new key) --- */
+.skillcontent {
+  transition:
+    opacity 0.4s var(--ease-out),
+    translate 0.5s var(--ease-out),
+    filter 0.4s ease;
+}
+@starting-style {
+  .skillcontent {
+    opacity: 0;
+    translate: 0 10px;
+    filter: blur(3px);
+  }
+}
+
+/* --- Dialogs open with a settle, not a pop --- */
+dialog[open]:not(.intro) {
+  transition:
+    opacity 0.28s var(--ease-out),
+    translate 0.36s var(--ease-out),
+    scale 0.36s var(--ease-out);
+}
+@starting-style {
+  dialog[open]:not(.intro) {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.975;
+  }
+}
+dialog:not(.intro)::backdrop {
+  transition: opacity 0.3s ease;
+}
+@starting-style {
+  dialog[open]:not(.intro)::backdrop {
+    opacity: 0;
+  }
+}
+
+/* --- Library rows --- */
+.library summary::after {
+  transition: transform 0.3s var(--ease-out);
+}
+.doc-cover img {
+  transition: transform 0.5s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .doc-cover:hover img {
+    transform: translateY(-4px);
+  }
+}
+
+/* --- Theme switch: circular reveal from the toggle (View Transitions). --- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-swapping,
+.theme-swapping * {
+  transition: none !important;
+}
+
+/* The about signature was never inverted in dark mode (selector used .dark). */
+:root[data-theme="dark"] .about .signature {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress,
+  .identity i::after {
+    display: none;
+  }
+  .demo-badge::before {
+    animation: none;
+  }
+}
+@media print {
+  .scroll-progress {
+    display: none !important;
+  }
+}
