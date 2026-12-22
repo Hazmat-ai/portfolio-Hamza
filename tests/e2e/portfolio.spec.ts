@@ -95,7 +95,40 @@ test("project routes, missing project and automated accessibility", async ({
     ).toEqual([]);
   }
 });
-test("replay uses the right rendition, full white ending, skip restores focus", async ({
+test("sitemap, robots and canonical links use the live site URL", async ({
+  page,
+  request,
+}) => {
+  // A literal, not an import: a typo in the default must fail this test.
+  const site = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://hamza-rizvi-portfolio.vercel.app"
+  ).replace(/\/+$/, "");
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
+  expect(robots).toContain(`Host: ${site}`);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(locs.length).toBeGreaterThan(2);
+  for (const loc of locs) {
+    expect(loc === site || loc.startsWith(`${site}/`)).toBe(true);
+    expect(loc.slice(site.length)).not.toContain("//");
+  }
+  expect(locs).toContain(`${site}/resume`);
+  expect(locs).toContain(`${site}/projects/studymind`);
+  expect(robots + sitemap).not.toContain("hamzarizvi.dev");
+  for (const [path, canonical] of [
+    ["/", site],
+    ["/resume", `${site}/resume`],
+    ["/projects/studymind", `${site}/projects/studymind`],
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      canonical,
+    );
+  }
+});
+test("replay uses the right rendition,full white ending, skip restores focus", async ({
   page,
 }, testInfo) => {
   await page.goto("/");

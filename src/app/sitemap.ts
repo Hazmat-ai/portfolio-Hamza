@@ -1,7 +1,6 @@
 import { MetadataRoute } from "next";
 import content from "@/data/convergence/content.json";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://hamzarizvi.dev";
+import { siteUrl } from "@/lib/siteUrl";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const projectUrls = Object.keys(content.caseContent).map((key) => ({

@@ -15,7 +15,7 @@ Implemented against repository main commit `927efa8cc6bad04ad02bc7c6e38c9d1afacd
 
 This is a normal Next.js project. On Vercel, import the GitHub repository, select the Next.js preset, and use `npm run build`. The Node version should be 22. Set `NEXT_PUBLIC_SITE_URL` to the actual canonical HTTPS domain before production deployment. No secret environment variables are required.
 
-The default canonical domain is inherited from the original repository. Update it if using another domain; otherwise sitemap/canonical links will still point to `https://hamzarizvi.dev`.
+The default canonical domain is the live Vercel URL, `https://hamza-rizvi-portfolio.vercel.app`. Set `NEXT_PUBLIC_SITE_URL` to override it, for example for a custom domain; the sitemap, robots.txt and canonical links all follow it.
 
 Security headers are configured in `next.config.ts`. The portfolio itself requests no camera or microphone access. Its local demo companions are labelled separately from the original apps. No new backend deployment for StudyMind, ASL, Smart Write or Mood Picker is implied by this portfolio implementation.
 
