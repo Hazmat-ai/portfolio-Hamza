@@ -5,9 +5,9 @@
 }
 @font-face {
   font-family: Archivo;
-  src: url(/convergence/assets/archivo.ttf) format("truetype");
+  src: url(/convergence/assets/archivo.woff2) format("woff2");
   font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-stretch: 100%;
   font-display: swap;
 }
 @font-face {
