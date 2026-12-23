@@ -101,7 +101,8 @@ test("sitemap, robots and canonical links use the live site URL", async ({
 }) => {
   // A literal, not an import: a typo in the default must fail this test.
   const site = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://hamza-rizvi-portfolio.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://hamza-rizvi-portfolio.vercel.app"
   ).replace(/\/+$/, "");
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
