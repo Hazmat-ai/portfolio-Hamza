@@ -41,7 +41,13 @@ export function CasePage({ slug }: { slug: string }) {
           }}
         >
           <h1>{entry[0]}</h1>
-          <div dangerouslySetInnerHTML={{ __html: entry[1] }} />
+          {/* Case HTML is shared with the home-page dialog, where h3 is right.
+              Under this page's h1, its sections are h2s. */}
+          <div
+            dangerouslySetInnerHTML={{
+              __html: entry[1].replace(/<(\/?)h3\b/g, "<$1h2"),
+            }}
+          />
         </article>
       </main>
       {documentKey && (

@@ -128,6 +128,33 @@ test("sitemap, robots and canonical links use the live site URL", async ({
     );
   }
 });
+test("project pages and résumé route pass axe with headings in order", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/projects/studymind", "/projects/lotus", "/resume"]) {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(
+      violations
+        .filter(
+          (v) =>
+            ["critical", "serious"].includes(v.impact ?? "") ||
+            v.id === "heading-order",
+        )
+        .map((v) => `${path}: ${v.id}`),
+    ).toEqual([]);
+  }
+  // The dialog shares the case HTML but sits under its own h2 title, so its
+  // section headings must stay h3.
+  await page.goto("/");
+  await page.locator('[data-project="smart-write"]').click();
+  const body = page.locator("#detailBody");
+  await expect(body.locator("h2")).toHaveCount(1);
+  await expect(body.locator("h2")).toHaveId("detailTitle");
+  expect(await body.locator("h3").count()).toBeGreaterThan(0);
+});
 test("replay uses the right rendition,full white ending, skip restores focus", async ({
   page,
 }, testInfo) => {

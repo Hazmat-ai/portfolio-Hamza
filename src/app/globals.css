@@ -1563,6 +1563,7 @@ dialog::backdrop {
   border-radius: 6px;
   margin-bottom: 30px;
 }
+.demo-panel h2,
 .demo-panel h3 {
   margin: 12px 0;
 }
@@ -1973,6 +1974,12 @@ header {
 .project-page .demo-panel {
   margin-top: 30px;
 }
+/* Project pages render the shared case h3s as h2s; keep the h3 look. */
+.project-page .case-content h2 {
+  font-size: 28px;
+  letter-spacing: -0.035em;
+}
+.project-page .case-content h2,
 .project-page .case-content h3 {
   margin-top: 32px;
 }
