@@ -243,7 +243,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/campaign.jpg"
+                src="/convergence/assets/project-previews/campaign.webp"
                 alt="Frame from the actual app walkthrough"
                 loading="lazy"
               />
@@ -273,7 +273,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/fitforge.jpg"
+                src="/convergence/assets/project-previews/fitforge.webp"
                 alt="Actual browser companion / routine builder"
                 loading="lazy"
               />
@@ -303,7 +303,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/arns.jpg"
+                src="/convergence/assets/project-previews/arns.webp"
                 alt="Frame from the actual Java app walkthrough"
                 loading="lazy"
               />
@@ -365,7 +365,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/tcp.jpg"
+                src="/convergence/assets/project-previews/tcp.webp"
                 alt="Actual conversion-logic browser adaptation"
                 loading="lazy"
               />
@@ -397,7 +397,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/arm.jpg"
+                src="/convergence/assets/project-previews/arm.webp"
                 alt="Actual simulator with generated sensor data"
                 loading="lazy"
               />
@@ -551,7 +551,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/remnant.jpg"
+                src="/convergence/assets/project-previews/remnant.webp"
                 alt="Frame from the actual CLI walkthrough"
                 loading="lazy"
               />
