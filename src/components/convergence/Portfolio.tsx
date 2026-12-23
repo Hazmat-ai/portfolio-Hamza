@@ -27,7 +27,8 @@ export function Portfolio({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [project, setProject] = useState<string | null>(initialProject ?? null);
   const [documentKey, setDocumentKey] = useState<string | null>(null);
-  const [intro, setIntro] = useState(false);
+  // "auto" is the first-visit intro; "replay" is one the visitor asked for.
+  const [intro, setIntro] = useState<false | "auto" | "replay">(false);
   const opener = useRef<HTMLElement | null>(null);
   const restoreFocus = useRef(false);
   // Restore focus only after the intro dialog has unmounted and closed; a
@@ -36,9 +37,25 @@ export function Portfolio({
   useEffect(() => {
     if (intro || !restoreFocus.current) return;
     restoreFocus.current = false;
-    (opener.current ?? document.getElementById("motionButton"))?.focus({
-      preventScroll: true,
-    });
+    const target = opener.current ?? document.getElementById("motionButton");
+    if (!target) return;
+    // After an early first-visit reveal the hero can still be hidden while
+    // MotionLayer waits to animate it in, so focus() fails. Keep trying each
+    // frame until it lands, unless the visitor has moved focus elsewhere.
+    const started = performance.now();
+    let frame = 0;
+    const attempt = () => {
+      target.focus({ preventScroll: true });
+      const active = document.activeElement;
+      if (
+        active !== target &&
+        (!active || active === document.body) &&
+        performance.now() - started < 6000
+      )
+        frame = requestAnimationFrame(attempt);
+    };
+    attempt();
+    return () => cancelAnimationFrame(frame);
   }, [intro]);
   useEffect(() => {
     let seen = false;
@@ -51,7 +68,7 @@ export function Portfolio({
         !seen &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches
       )
-        setIntro(true);
+        setIntro("auto");
       if (location.hash === "#work-ux") {
         setTab("ux");
         document.getElementById("work")?.scrollIntoView();
@@ -99,7 +116,7 @@ export function Portfolio({
     onDocument: (key) => setDocumentKey(key),
     onReplay: () => {
       opener.current = document.activeElement as HTMLElement;
-      setIntro(true);
+      setIntro("replay");
     },
   };
   return (
@@ -134,6 +151,7 @@ export function Portfolio({
       )}
       {intro && (
         <Intro
+          auto={intro === "auto"}
           onDone={() => {
             restoreFocus.current = true;
             setIntro(false);

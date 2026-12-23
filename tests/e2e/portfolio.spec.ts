@@ -1,4 +1,6 @@
-import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -191,5 +193,132 @@ test("replay uses the right rendition,full white ending, skip restores focus", a
   await expect(page.locator("#motionButton")).toBeFocused();
   await page.locator("#motionButton").click();
   await page.keyboard.press("Escape");
+  await expect(page.locator("#motionButton")).toBeFocused();
+});
+
+// First-visit intro on a connection that can't keep up: the page must reveal
+// itself through the Skip path and leave nothing behind.
+const introName = "Computer Science and UX Design intro";
+const firstVisit = (page: Page) =>
+  page.addInitScript(() =>
+    sessionStorage.removeItem("convergence-intro-seen-v1"),
+  );
+// Never answer: every intro video request stays pending, like a connection
+// that has stalled before the first byte.
+const holdVideo = (page: Page) =>
+  page.route("**/convergence/intro-*.mp4", () => new Promise<void>(() => {}));
+async function expectRevealedCleanly(page: Page) {
+  await expect(page.locator("dialog.intro")).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  await expect(page.locator("#motionButton")).toBeFocused();
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("convergence-intro-seen-v1"),
+    ),
+  ).toBe("true");
+}
+test("first-visit intro reveals the page when the video stalls", async ({
+  page,
+}, testInfo) => {
+  await firstVisit(page);
+  const file = path.join(
+    process.cwd(),
+    "public/convergence",
+    testInfo.project.name === "phone" ? "intro-mobile.mp4" : "intro-study.mp4",
+  );
+  const clip = fs.readFileSync(file);
+  // Serve the first ~1.5 s of the clip, then let every later range hang.
+  const firstChunk = 1_200_000;
+  let served = false;
+  await page.route("**/convergence/intro-*.mp4", async (route) => {
+    if (served) return new Promise(() => {});
+    served = true;
+    await route.fulfill({
+      status: 206,
+      headers: {
+        "Content-Type": "video/mp4",
+        "Accept-Ranges": "bytes",
+        "Content-Range": `bytes 0-${firstChunk - 1}/${clip.length}`,
+        "Content-Length": String(firstChunk),
+      },
+      body: clip.subarray(0, firstChunk),
+    });
+  });
+  await page.goto("/");
+  const intro = page.getByRole("dialog", { name: introName, exact: true });
+  await expect(intro).toBeVisible();
+  // Playback really starts, then stops moving when the data runs out.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector<HTMLVideoElement>(".intro video")
+            ?.currentTime ?? 0,
+      ),
+    )
+    .toBeGreaterThan(0);
+  await expect(intro).toBeHidden({ timeout: 8000 });
+  await expectRevealedCleanly(page);
+});
+test("first-visit intro reveals the page when the video never starts", async ({
+  page,
+}) => {
+  await firstVisit(page);
+  await holdVideo(page);
+  await page.goto("/");
+  const intro = page.getByRole("dialog", { name: introName, exact: true });
+  await expect(intro).toBeVisible();
+  await page.waitForTimeout(2000);
+  await expect(intro).toBeVisible();
+  await expect(intro).toBeHidden({ timeout: 4000 });
+  await expectRevealedCleanly(page);
+});
+test("first-visit intro plays as before when the video is smooth", async ({
+  page,
+}) => {
+  await firstVisit(page);
+  await page.goto("/");
+  const intro = page.getByRole("dialog", { name: introName, exact: true });
+  await expect(intro).toBeVisible();
+  await page.waitForTimeout(5000);
+  await expect(intro).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        document.querySelector<HTMLVideoElement>(".intro video")!.currentTime,
+    ),
+  ).toBeGreaterThan(3);
+  await expect(intro).toBeHidden({ timeout: 15000 });
+  await expectRevealedCleanly(page);
+});
+test("first-visit intro is skipped before loading video when data saver is on", async ({
+  page,
+}) => {
+  await firstVisit(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: { saveData: true, effectiveType: "4g" },
+    }),
+  );
+  const videoRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(".mp4")) videoRequests.push(request.url());
+  });
+  await page.goto("/");
+  await expect(page.locator("#motionButton")).toBeFocused();
+  await expectRevealedCleanly(page);
+  expect(videoRequests).toEqual([]);
+});
+test("a replay the visitor chose waits for the video", async ({ page }) => {
+  await holdVideo(page);
+  await page.goto("/");
+  await page.locator("#motionButton").click();
+  const intro = page.getByRole("dialog", { name: introName, exact: true });
+  await expect(intro).toBeVisible();
+  await page.waitForTimeout(5000);
+  await expect(intro).toBeVisible();
+  await page.getByRole("button", { name: "Skip intro ↗" }).click();
+  await expect(intro).toBeHidden();
   await expect(page.locator("#motionButton")).toBeFocused();
 });
