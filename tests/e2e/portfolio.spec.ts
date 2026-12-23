@@ -156,7 +156,7 @@ test("project pages and résumé route pass axe with headings in order", async (
   await expect(body.locator("h2")).toHaveId("detailTitle");
   expect(await body.locator("h3").count()).toBeGreaterThan(0);
 });
-test("replay uses the right rendition,full white ending, skip restores focus", async ({
+test("replay uses the right rendition, full white ending, skip restores focus", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
