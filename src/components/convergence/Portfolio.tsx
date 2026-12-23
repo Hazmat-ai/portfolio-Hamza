@@ -4,22 +4,26 @@ import {
   AboutSection,
   ContactSection,
   HeroSection,
-  SiteHeader,
   WorkSection,
   type ContentActions,
   type Tab,
 } from "./Content";
+import { SiteHeader } from "./SiteHeader";
+import { ContentDataProvider, type ContentData } from "./data";
 import { AmbientOrbits } from "./AmbientOrbits";
 import { MotionLayer } from "@/components/motion/MotionLayer";
 import { SkillsSection } from "./Controls";
-import { DocumentDialog, ProjectDialog, cases, caseKey } from "./Dialogs";
-import { Intro, INTRO_SEEN } from "./Intro";
+import { DocumentDialog, ProjectDialog, caseKey } from "./Dialogs";
+import { Intro } from "./Intro";
+import { INTRO_SEEN } from "./introSeen";
 
 export function Portfolio({
+  data,
   initialTab = "cs",
   initialProject,
   autoIntro = true,
 }: {
+  data: ContentData;
   initialTab?: Tab;
   initialProject?: string;
   autoIntro?: boolean;
@@ -111,7 +115,7 @@ export function Portfolio({
         );
     },
     onProject: (key) => {
-      if (cases[caseKey(key)]) setProject(key);
+      if (data.caseKeys.includes(caseKey(key))) setProject(key);
     },
     onDocument: (key) => setDocumentKey(key),
     onReplay: () => {
@@ -119,8 +123,9 @@ export function Portfolio({
       setIntro("replay");
     },
   };
+  const openDocument = data.uxDocuments.find((d) => d.key === documentKey);
   return (
-    <>
+    <ContentDataProvider value={data}>
       <AmbientOrbits />
       <MotionLayer waitForIntro={autoIntro} />
       <a className="skip" href="#main">
@@ -142,10 +147,10 @@ export function Portfolio({
           onDocument={actions.onDocument}
         />
       )}
-      {documentKey && (
+      {openDocument && (
         <DocumentDialog
-          key={documentKey}
-          documentKey={documentKey}
+          key={openDocument.key}
+          doc={openDocument}
           onClose={() => setDocumentKey(null)}
         />
       )}
@@ -158,6 +163,6 @@ export function Portfolio({
           }}
         />
       )}
-    </>
+    </ContentDataProvider>
   );
 }

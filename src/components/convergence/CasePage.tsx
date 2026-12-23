@@ -4,12 +4,24 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AmbientOrbits } from "./AmbientOrbits";
 import { MotionLayer } from "@/components/motion/MotionLayer";
-import { SiteHeader, type ContentActions } from "./Content";
-import { DocumentDialog, cases, caseKey } from "./Dialogs";
-export function CasePage({ slug }: { slug: string }) {
+import type { ContentActions } from "./Content";
+import { SiteHeader } from "./SiteHeader";
+import { DocumentDialog } from "./Dialogs";
+import type { UxDocument } from "./data";
+/** `html` is the case study with its sections already at h2, and
+ *  `documents` only the previews it links to. */
+export function CasePage({
+  title,
+  html,
+  documents,
+}: {
+  title: string;
+  html: string;
+  documents: UxDocument[];
+}) {
   const router = useRouter();
   const [documentKey, setDocumentKey] = useState<string | null>(null);
-  const entry = cases[caseKey(slug)];
+  const openDocument = documents.find((d) => d.key === documentKey);
   const actions: ContentActions = {
     tab: "cs",
     onTab: (tab) =>
@@ -40,20 +52,14 @@ export function CasePage({ slug }: { slug: string }) {
               setDocumentKey(trigger.dataset.docPreview);
           }}
         >
-          <h1>{entry[0]}</h1>
-          {/* Case HTML is shared with the home-page dialog, where h3 is right.
-              Under this page's h1, its sections are h2s. */}
-          <div
-            dangerouslySetInnerHTML={{
-              __html: entry[1].replace(/<(\/?)h3\b/g, "<$1h2"),
-            }}
-          />
+          <h1>{title}</h1>
+          <div dangerouslySetInnerHTML={{ __html: html }} />
         </article>
       </main>
-      {documentKey && (
+      {openDocument && (
         <DocumentDialog
-          documentKey={documentKey}
-          key={documentKey}
+          doc={openDocument}
+          key={openDocument.key}
           onClose={() => setDocumentKey(null)}
         />
       )}

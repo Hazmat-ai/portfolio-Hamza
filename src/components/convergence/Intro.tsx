@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-export const INTRO_SEEN = "convergence-intro-seen-v1";
+import { INTRO_SEEN } from "./introSeen";
 // Reveal the page instead of waiting when the clip can't play smoothly: it
 // hasn't shown a frame after START_MS, or its clock has stood still for
 // STALL_MS. Checked every WATCH_MS so it works without media events or the

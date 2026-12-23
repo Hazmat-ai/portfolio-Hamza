@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import content from "@/data/convergence/content.json";
+import { useContentData } from "./data";
 import type { Tab } from "./Content";
 
 export const THEME_KEY = "hamza-theme-v2";
@@ -44,7 +44,10 @@ function applyTheme(next: Theme, origin?: HTMLElement | null) {
   const r = origin.getBoundingClientRect();
   const x = r.left + r.width / 2,
     y = r.top + r.height / 2;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const radius = Math.hypot(
+    Math.max(x, innerWidth - x),
+    Math.max(y, innerHeight - y),
+  );
   root.classList.add("theme-swapping");
   const transition = document.startViewTransition(commit);
   transition.ready
@@ -308,6 +311,7 @@ export function DocumentLibrary({
 }: {
   onDocument: (key: string) => void;
 }) {
+  const content = useContentData();
   return (
     <div id="library" className="library">
       {content.sources.map((source, i) => (
@@ -357,8 +361,8 @@ export function DocumentLibrary({
   );
 }
 export function DemoBadge({ project }: { project: string }) {
-  const demos: Record<string, { kind: string }> = content.projectDemos;
-  const kind = demos[project === "asl" ? "asl-recognition" : project]?.kind;
+  const kind =
+    useContentData().demoKinds[project === "asl" ? "asl-recognition" : project];
   return (
     <span className="demo-badge">
       {kind === "live"

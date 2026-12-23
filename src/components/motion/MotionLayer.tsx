@@ -13,7 +13,7 @@ import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { INTRO_SEEN } from "@/components/convergence/Intro";
+import { INTRO_SEEN } from "@/components/convergence/introSeen";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 

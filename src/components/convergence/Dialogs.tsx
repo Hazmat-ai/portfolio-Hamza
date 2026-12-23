@@ -1,8 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
-import content from "@/data/convergence/content.json";
-export const cases = content.caseContent as Record<string, string[]>;
+import type { UxDocument } from "./data";
 export function caseKey(slug: string) {
   return slug === "asl-recognition" ? "asl" : slug;
 }
@@ -19,8 +18,21 @@ export function ProjectDialog({
   onDocument: (key: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const entry = cases[caseKey(project)];
+  // Case-study text is only needed once a dialog opens, so it loads then
+  // instead of shipping with every page.
+  const [entry, setEntry] = useState<string[] | null>(null);
   useEffect(() => {
+    let live = true;
+    import("@/data/convergence/content.json").then(({ default: content }) => {
+      const cases: Record<string, string[]> = content.caseContent;
+      if (live) setEntry(cases[caseKey(project)] ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [project]);
+  useEffect(() => {
+    if (!entry) return;
     const dialog = ref.current!;
     const opener = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
@@ -32,7 +44,7 @@ export function ProjectDialog({
       document.body.style.overflow = overflow;
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [entry]);
   if (!entry) return null;
   return (
     <dialog
@@ -71,14 +83,13 @@ export function ProjectDialog({
   );
 }
 export function DocumentDialog({
-  documentKey,
+  doc,
   onClose,
 }: {
-  documentKey: string;
+  doc: UxDocument;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const doc = content.uxDocuments.find((d) => d.key === documentKey)!;
   const [page, setPage] = useState(0);
   useEffect(() => {
     const dialog = ref.current!;
