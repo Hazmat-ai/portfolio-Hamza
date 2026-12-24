@@ -97,6 +97,17 @@ test("project routes, missing project and automated accessibility", async ({
     ).toEqual([]);
   }
 });
+test("a project card opens the project page when case content fails to load", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  // The case text is a separate chunk fetched on the first click; make it fail.
+  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+  await page.locator('[data-project="asl"]').click();
+  await expect(page).toHaveURL(/\/projects\/asl-recognition$/);
+  await expect(page.locator("h1")).toContainText("ASL");
+});
 test("sitemap, robots and canonical links use the live site URL", async ({
   page,
   request,
