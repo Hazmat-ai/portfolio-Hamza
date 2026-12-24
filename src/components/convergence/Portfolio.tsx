@@ -4,22 +4,26 @@ import {
   AboutSection,
   ContactSection,
   HeroSection,
-  SiteHeader,
   WorkSection,
   type ContentActions,
   type Tab,
 } from "./Content";
+import { SiteHeader } from "./SiteHeader";
+import { ContentDataProvider, type ContentData } from "./data";
 import { AmbientOrbits } from "./AmbientOrbits";
 import { MotionLayer } from "@/components/motion/MotionLayer";
 import { SkillsSection } from "./Controls";
-import { DocumentDialog, ProjectDialog, cases, caseKey } from "./Dialogs";
-import { Intro, INTRO_SEEN } from "./Intro";
+import { DocumentDialog, ProjectDialog, caseKey } from "./Dialogs";
+import { Intro } from "./Intro";
+import { INTRO_SEEN } from "./introSeen";
 
 export function Portfolio({
+  data,
   initialTab = "cs",
   initialProject,
   autoIntro = true,
 }: {
+  data: ContentData;
   initialTab?: Tab;
   initialProject?: string;
   autoIntro?: boolean;
@@ -27,7 +31,8 @@ export function Portfolio({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [project, setProject] = useState<string | null>(initialProject ?? null);
   const [documentKey, setDocumentKey] = useState<string | null>(null);
-  const [intro, setIntro] = useState(false);
+  // "auto" is the first-visit intro; "replay" is one the visitor asked for.
+  const [intro, setIntro] = useState<false | "auto" | "replay">(false);
   const opener = useRef<HTMLElement | null>(null);
   const restoreFocus = useRef(false);
   // Restore focus only after the intro dialog has unmounted and closed; a
@@ -36,9 +41,25 @@ export function Portfolio({
   useEffect(() => {
     if (intro || !restoreFocus.current) return;
     restoreFocus.current = false;
-    (opener.current ?? document.getElementById("motionButton"))?.focus({
-      preventScroll: true,
-    });
+    const target = opener.current ?? document.getElementById("motionButton");
+    if (!target) return;
+    // After an early first-visit reveal the hero can still be hidden while
+    // MotionLayer waits to animate it in, so focus() fails. Keep trying each
+    // frame until it lands, unless the visitor has moved focus elsewhere.
+    const started = performance.now();
+    let frame = 0;
+    const attempt = () => {
+      target.focus({ preventScroll: true });
+      const active = document.activeElement;
+      if (
+        active !== target &&
+        (!active || active === document.body) &&
+        performance.now() - started < 6000
+      )
+        frame = requestAnimationFrame(attempt);
+    };
+    attempt();
+    return () => cancelAnimationFrame(frame);
   }, [intro]);
   useEffect(() => {
     let seen = false;
@@ -51,7 +72,7 @@ export function Portfolio({
         !seen &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches
       )
-        setIntro(true);
+        setIntro("auto");
       if (location.hash === "#work-ux") {
         setTab("ux");
         document.getElementById("work")?.scrollIntoView();
@@ -94,16 +115,17 @@ export function Portfolio({
         );
     },
     onProject: (key) => {
-      if (cases[caseKey(key)]) setProject(key);
+      if (data.caseKeys.includes(caseKey(key))) setProject(key);
     },
     onDocument: (key) => setDocumentKey(key),
     onReplay: () => {
       opener.current = document.activeElement as HTMLElement;
-      setIntro(true);
+      setIntro("replay");
     },
   };
+  const openDocument = data.uxDocuments.find((d) => d.key === documentKey);
   return (
-    <>
+    <ContentDataProvider value={data}>
       <AmbientOrbits />
       <MotionLayer waitForIntro={autoIntro} />
       <a className="skip" href="#main">
@@ -125,21 +147,22 @@ export function Portfolio({
           onDocument={actions.onDocument}
         />
       )}
-      {documentKey && (
+      {openDocument && (
         <DocumentDialog
-          key={documentKey}
-          documentKey={documentKey}
+          key={openDocument.key}
+          doc={openDocument}
           onClose={() => setDocumentKey(null)}
         />
       )}
       {intro && (
         <Intro
+          auto={intro === "auto"}
           onDone={() => {
             restoreFocus.current = true;
             setIntro(false);
           }}
         />
       )}
-    </>
+    </ContentDataProvider>
   );
 }

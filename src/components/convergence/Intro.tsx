@@ -1,7 +1,33 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-export const INTRO_SEEN = "convergence-intro-seen-v1";
-export function Intro({ onDone }: { onDone: () => void }) {
+import { INTRO_SEEN } from "./introSeen";
+// Reveal the page instead of waiting when the clip can't play smoothly: it
+// hasn't shown a frame after START_MS, or its clock has stood still for
+// STALL_MS. Checked every WATCH_MS so it works without media events or the
+// Network Information API.
+const START_MS = 3000,
+  STALL_MS = 2000,
+  WATCH_MS = 250;
+type NetworkInformation = { saveData?: boolean; effectiveType?: string };
+const slowConnection = () => {
+  const connection = (
+    navigator as Navigator & { connection?: NetworkInformation }
+  ).connection;
+  return Boolean(
+    connection &&
+    (connection.saveData ||
+      ["slow-2g", "2g", "3g"].includes(connection.effectiveType ?? "")),
+  );
+};
+export function Intro({
+  onDone,
+  auto = false,
+}: {
+  onDone: () => void;
+  /** First-visit autoplay: give way to the page if the clip can't keep up.
+   *  A replay the visitor asked for always waits for the clip. */
+  auto?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null),
     video = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true),
@@ -20,6 +46,11 @@ export function Intro({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const modal = dialog.current!,
       clip = video.current!;
+    // Same path as Skip, before any video bytes load or the dialog opens.
+    if (auto && slowConnection()) {
+      finish();
+      return;
+    }
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const portrait = matchMedia(
       "(max-width:640px) and (orientation:portrait)",
@@ -33,6 +64,29 @@ export function Intro({ onDone }: { onDone: () => void }) {
     let live = true,
       frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Watchdog for the automatic intro only; off once autoplay is refused,
+    // because then nothing loads until the visitor chooses Play intro.
+    let watching = auto,
+      started = false,
+      lastTime = 0,
+      lastChange = performance.now();
+    const watchdog = setInterval(() => {
+      const now = performance.now();
+      if (!watching || modal.classList.contains("leaving")) return;
+      // A background tab or a paused clip isn't a stall.
+      if (document.hidden || (started && clip.paused)) {
+        lastChange = now;
+        return;
+      }
+      if (clip.currentTime > lastTime) {
+        lastTime = clip.currentTime;
+        lastChange = now;
+        started = true;
+      } else if (now - lastChange >= (started ? STALL_MS : START_MS)) {
+        watching = false;
+        finish();
+      }
+    }, WATCH_MS);
     const reveal = () => {
       if (modal.classList.contains("leaving")) return;
       if (motion.matches) {
@@ -90,20 +144,26 @@ export function Intro({ onDone }: { onDone: () => void }) {
     modal.showModal();
     schedule();
     clip.play().catch(() => {
+      watching = false;
       if (live) setManual(true);
     });
     return () => {
       live = false;
       clearTimeout(timer);
+      clearInterval(watchdog);
       if (supportsVideoFrames) clip.cancelVideoFrameCallback(frame);
       else cancelAnimationFrame(frame);
       modal.removeEventListener("transitionend", transitionEnd);
       clip.removeEventListener("ended", reveal);
       clip.pause();
+      // A paused or detached video can keep downloading; dropping the source
+      // aborts the request.
+      clip.removeAttribute("src");
+      clip.load();
       modal.close();
       document.body.style.overflow = overflow;
     };
-  }, [finish]);
+  }, [auto, finish]);
   return (
     <dialog
       ref={dialog}

@@ -2,12 +2,7 @@
 /* Approved content, rendered as React JSX. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import {
-  ThemeToggle,
-  PortfolioTabs,
-  DemoBadge,
-  DocumentLibrary,
-} from "./Controls";
+import { PortfolioTabs, DemoBadge, DocumentLibrary } from "./Controls";
 export type Tab = "cs" | "ux" | "resume";
 export interface ContentActions {
   tab: Tab;
@@ -15,61 +10,6 @@ export interface ContentActions {
   onProject: (key: string) => void;
   onDocument: (key: string) => void;
   onReplay: () => void;
-}
-
-export function SiteHeader({ actions }: { actions: ContentActions }) {
-  return (
-    <header>
-      <nav aria-label="Main navigation" className="wrap">
-        <Link
-          className="brand"
-          href="/"
-          aria-label="Hamza Rizvi home"
-          onClick={(event) => {
-            // Keep normal navigation and modified-click behavior on other routes.
-            if (
-              event.button !== 0 ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey ||
-              window.location.pathname !== "/"
-            )
-              return;
-            event.preventDefault();
-            actions.onTab("cs");
-            window.history.replaceState(window.history.state, "", "/");
-            window.scrollTo({
-              top: 0,
-              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                .matches
-                ? "instant"
-                : "smooth",
-            });
-          }}
-        >
-          {"Hamza Rizvi"}
-          <span aria-hidden="true" className="dot"></span>
-        </Link>
-        <div className="navlinks">
-          <a href="#work">{"Work"}</a>
-          <a href="#work" onClick={() => actions.onTab("ux")}>
-            {"UX Design"}
-          </a>
-          <a href="#about">{"About"}</a>
-          <a href="#contact">{"Contact"}</a>
-          <button
-            className="textbtn optional"
-            id="resume"
-            onClick={() => actions.onTab("resume")}
-          >
-            {"Résumé"}
-          </button>
-          <ThemeToggle />
-        </div>
-      </nav>
-    </header>
-  );
 }
 
 export function HeroSection({ actions }: { actions: ContentActions }) {
@@ -243,7 +183,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/campaign.jpg"
+                src="/convergence/assets/project-previews/campaign.webp"
                 alt="Frame from the actual app walkthrough"
                 loading="lazy"
               />
@@ -273,7 +213,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/fitforge.jpg"
+                src="/convergence/assets/project-previews/fitforge.webp"
                 alt="Actual browser companion / routine builder"
                 loading="lazy"
               />
@@ -303,7 +243,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/arns.jpg"
+                src="/convergence/assets/project-previews/arns.webp"
                 alt="Frame from the actual Java app walkthrough"
                 loading="lazy"
               />
@@ -365,7 +305,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/tcp.jpg"
+                src="/convergence/assets/project-previews/tcp.webp"
                 alt="Actual conversion-logic browser adaptation"
                 loading="lazy"
               />
@@ -397,7 +337,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/arm.jpg"
+                src="/convergence/assets/project-previews/arm.webp"
                 alt="Actual simulator with generated sensor data"
                 loading="lazy"
               />
@@ -551,7 +491,7 @@ export function WorkSection({ actions }: { actions: ContentActions }) {
           >
             <span className="project-preview">
               <img
-                src="/convergence/assets/project-previews/remnant.jpg"
+                src="/convergence/assets/project-previews/remnant.webp"
                 alt="Frame from the actual CLI walkthrough"
                 loading="lazy"
               />
