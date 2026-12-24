@@ -23,10 +23,20 @@ export function ProjectDialog({
   const [entry, setEntry] = useState<string[] | null>(null);
   useEffect(() => {
     let live = true;
-    import("@/data/convergence/content.json").then(({ default: content }) => {
-      const cases: Record<string, string[]> = content.caseContent;
-      if (live) setEntry(cases[caseKey(project)] ?? null);
-    });
+    import("@/data/convergence/content.json").then(
+      ({ default: content }) => {
+        const cases: Record<string, string[]> = content.caseContent;
+        if (live) setEntry(cases[caseKey(project)] ?? null);
+      },
+      // If the content can't load (offline, or a deploy replaced the chunk),
+      // open the project's own page rather than leave the click doing nothing.
+      // A full page load on purpose: client navigation needs the same network
+      // that just failed, while the prerendered page needs no extra chunks.
+      () => {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        if (live) location.assign(`/projects/${projectSlug(project)}`);
+      },
+    );
     return () => {
       live = false;
     };
